@@ -1,0 +1,6 @@
+django>=4.2,<5.0
+djangorestframework>=3.14
+django-simple-history>=3.0
+twine
+wheel
+setuptools

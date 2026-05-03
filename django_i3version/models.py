@@ -1,4 +1,6 @@
+import hashlib
 import logging
+import secrets
 import uuid
 # from typing import Iterable, Optional
 
@@ -10,6 +12,9 @@ from django.db import models
 from django.db import transaction
 
 from django.contrib.auth import get_user_model
+
+
+API_KEY_PREFIX = "i3v_pk_"
 
 
 # Create your models here.
@@ -210,3 +215,31 @@ class VersionUserNotified(CreatedUpdatedModel):
 
     def __str__(self):
         return f"<(version notification ID:{self.id}) {self.user.username} notified for {self.version}>"
+
+
+class VersionPublisher(CreatedUpdatedModel):
+    """A holder of an API key allowed to read versions and publish new ones.
+
+    Only the SHA-256 hash of the raw key is stored. Generate a key via
+    `VersionPublisher.generate_key()` (returns the raw key once) and persist
+    the hash with `api_key_hash`.
+    """
+
+    name = models.CharField(max_length=128, null=False, blank=False)
+    api_key_hash = models.CharField(max_length=64, unique=True)
+    is_active = models.BooleanField(default=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    history = HistoricalRecords()
+
+    @classmethod
+    def generate_key(cls):
+        raw = API_KEY_PREFIX + secrets.token_urlsafe(32)
+        hashed = hashlib.sha256(raw.encode()).hexdigest()
+        return raw, hashed
+
+    @staticmethod
+    def hash_key(raw_key: str) -> str:
+        return hashlib.sha256(raw_key.encode()).hexdigest()
+
+    def __str__(self):
+        return f"<(version publisher ID:{self.id}) {self.name}>"

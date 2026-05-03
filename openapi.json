@@ -1,0 +1,474 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "django-i3version",
+        "version": "0.0.2",
+        "description": "Reusable Django app to track release versions and notify users."
+    },
+    "paths": {
+        "/": {
+            "get": {
+                "operationId": "root_list",
+                "description": "End-user notification feed: lists versions the authenticated user has a\n`VersionUserNotified` row for, optionally narrowed by `settings.TIER`.",
+                "tags": [
+                    "i3version-user"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "basicAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UserVersion"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/{id}/": {
+            "get": {
+                "operationId": "root_retrieve",
+                "description": "End-user notification feed: lists versions the authenticated user has a\n`VersionUserNotified` row for, optionally narrowed by `settings.TIER`.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this version.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "i3version-user"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "basicAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserVersion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/{id}/mark_as_read/": {
+            "post": {
+                "operationId": "mark_as_read_create",
+                "description": "End-user notification feed: lists versions the authenticated user has a\n`VersionUserNotified` row for, optionally narrowed by `settings.TIER`.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this version.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "i3version-user"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "basicAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserVersion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/mark_all_as_read/": {
+            "post": {
+                "operationId": "mark_all_as_read_create",
+                "description": "End-user notification feed: lists versions the authenticated user has a\n`VersionUserNotified` row for, optionally narrowed by `settings.TIER`.",
+                "tags": [
+                    "i3version-user"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UserVersion"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    },
+                    {
+                        "basicAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UserVersion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/publisher/": {
+            "get": {
+                "operationId": "publisher_list",
+                "description": "Machine-to-machine endpoint for CI / external systems to publish new\nrelease rows and read existing ones via an API key.\n\nAuth: ``Authorization: Bearer i3v_pk_<random>`` — see the README for how\nto provision keys.",
+                "tags": [
+                    "i3version-publisher"
+                ],
+                "security": [
+                    {
+                        "VersionPublisherApiKey": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PublisherVersion"
+                                    }
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "post": {
+                "operationId": "publisher_create",
+                "description": "Machine-to-machine endpoint for CI / external systems to publish new\nrelease rows and read existing ones via an API key.\n\nAuth: ``Authorization: Bearer i3v_pk_<random>`` — see the README for how\nto provision keys.",
+                "tags": [
+                    "i3version-publisher"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublisherVersion"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublisherVersion"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PublisherVersion"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "VersionPublisherApiKey": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublisherVersion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/publisher/{id}/": {
+            "get": {
+                "operationId": "publisher_retrieve",
+                "description": "Machine-to-machine endpoint for CI / external systems to publish new\nrelease rows and read existing ones via an API key.\n\nAuth: ``Authorization: Bearer i3v_pk_<random>`` — see the README for how\nto provision keys.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "description": "A unique integer value identifying this version.",
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "i3version-publisher"
+                ],
+                "security": [
+                    {
+                        "VersionPublisherApiKey": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublisherVersion"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "PublisherVersion": {
+                "type": "object",
+                "description": "Writable serializer used by API-key publishers to create/list versions.\n\n`user_group_filter` and `user_group_exclude` are passed verbatim as\nORM `**kwargs` to `User.objects.filter()/exclude()` inside `Version.save()`.\nTreat the API key as trusted and never expose this endpoint to end users.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "numeric_version": {
+                        "type": "string",
+                        "maxLength": 64
+                    },
+                    "str_version": {
+                        "type": "string",
+                        "maxLength": 64
+                    },
+                    "uuid_version": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "tier": {
+                        "$ref": "#/components/schemas/TierEnum"
+                    },
+                    "short_description": {
+                        "type": "string",
+                        "maxLength": 512
+                    },
+                    "description": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Version description can be html",
+                        "maxLength": 4096
+                    },
+                    "markdown": {
+                        "type": "string",
+                        "maxLength": 1024
+                    },
+                    "microservice_commits": {},
+                    "user_group_filter": {},
+                    "user_group_exclude": {}
+                },
+                "required": [
+                    "created_at",
+                    "id",
+                    "updated_at",
+                    "uuid_version"
+                ]
+            },
+            "TierEnum": {
+                "enum": [
+                    "local",
+                    "stage",
+                    "prod"
+                ],
+                "type": "string",
+                "description": "* `local` - local\n* `stage` - stage\n* `prod` - prod"
+            },
+            "UserVersion": {
+                "type": "object",
+                "description": "Read-only view of a Version for the end-user notification feed.\n\n`is_read` is computed against the request user's `VersionUserNotified` row.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "name": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "numeric_version": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "str_version": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "uuid_version": {
+                        "type": "string",
+                        "format": "uuid",
+                        "readOnly": true
+                    },
+                    "tier": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TierEnum"
+                            }
+                        ],
+                        "readOnly": true
+                    },
+                    "short_description": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "description": {
+                        "type": "string",
+                        "readOnly": true,
+                        "nullable": true,
+                        "description": "Version description can be html"
+                    },
+                    "markdown": {
+                        "type": "string",
+                        "readOnly": true
+                    },
+                    "is_read": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
+                    "microservice_commits": {
+                        "readOnly": true
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "description",
+                    "id",
+                    "is_read",
+                    "markdown",
+                    "microservice_commits",
+                    "name",
+                    "numeric_version",
+                    "short_description",
+                    "str_version",
+                    "tier",
+                    "updated_at",
+                    "uuid_version"
+                ]
+            }
+        },
+        "securitySchemes": {
+            "VersionPublisherApiKey": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "i3v_pk_<random>",
+                "description": "VersionPublisher API key. Send as `Authorization: Bearer i3v_pk_<random>`."
+            },
+            "basicAuth": {
+                "type": "http",
+                "scheme": "basic"
+            },
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionid"
+            }
+        }
+    }
+}

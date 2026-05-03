@@ -15,3 +15,12 @@ class I3VersionConfig(AppConfig):
     name = 'django_i3version'
     label = 'i3version'
     verbose_name = 'i3 Version'
+
+    def ready(self):
+        # Register the drf-spectacular auth extension so the publisher's
+        # bearer scheme appears in the generated OpenAPI schema. No-op when
+        # spectacular is not installed (it's an optional extra).
+        try:
+            from . import schema  # noqa: F401
+        except ImportError:
+            pass

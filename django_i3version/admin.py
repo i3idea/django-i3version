@@ -1,8 +1,12 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.utils.html import format_html
 
-from .models import Version, VersionUserNotified, VersionAttachment
-
-# Register your models here.
+from .models import (
+    Version,
+    VersionAttachment,
+    VersionPublisher,
+    VersionUserNotified,
+)
 
 
 class AttachmentsInline(admin.TabularInline):
@@ -19,7 +23,6 @@ class VersionAdmin(admin.ModelAdmin):
         "uuid_version",
         "tier",
         "description",
-        # "markdown",
         "microservice_commits",
     )
     search_fields = [
@@ -29,7 +32,7 @@ class VersionAdmin(admin.ModelAdmin):
         "uuid_version",
         "tier",
     ]
-    filter_fields = ["tier"]
+    list_filter = ["tier"]
     list_display_links = (
         "id",
         "name",
@@ -37,10 +40,40 @@ class VersionAdmin(admin.ModelAdmin):
         "str_version",
         "uuid_version",
     )
+    inlines = [AttachmentsInline]
 
-    inlines = [
-        AttachmentsInline,
-    ]
+
+@admin.register(VersionPublisher)
+class VersionPublisherAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "is_active", "last_used_at", "created_at")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+    readonly_fields = ("api_key_hash", "last_used_at", "created_at", "updated_at")
+    actions = ["regenerate_key"]
+
+    @admin.action(description="(Re)generate API key — shown ONCE")
+    def regenerate_key(self, request, queryset):
+        if queryset.count() != 1:
+            self.message_user(
+                request,
+                "Select exactly one publisher to regenerate its key.",
+                level=messages.ERROR,
+            )
+            return
+        publisher = queryset.first()
+        raw, hashed = VersionPublisher.generate_key()
+        publisher.api_key_hash = hashed
+        publisher.save(update_fields=["api_key_hash", "updated_at"])
+        self.message_user(
+            request,
+            format_html(
+                "New API key for <b>{}</b> (copy now — it is not stored): "
+                "<code>{}</code>",
+                publisher.name,
+                raw,
+            ),
+            level=messages.SUCCESS,
+        )
 
 
 admin.site.register(VersionUserNotified)

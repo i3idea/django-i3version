@@ -1,3 +1,5 @@
 include README.md
 include LICENSE
+include openapi.yaml
+include openapi.json
 recursive-include django_i3version/migrations *.py

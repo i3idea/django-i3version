@@ -10,7 +10,7 @@ long_description = (this_directory / "README.md").read_text(encoding="utf-8")
 
 setup(
     name='django_i3version',
-    version='0.0.1',
+    version='0.0.2',
     description='Reusable Django app to track release versions and notify users when a new version is published.',
     long_description=long_description,
     long_description_content_type='text/markdown',
@@ -24,10 +24,16 @@ setup(
     ],
     zip_safe=False,
     install_requires=[
-        'django>=4.2',
-        'djangorestframework>=3.14',
-        'django-simple-history>=3.0',
+        # Upper bound on Django pinned to <5 because the package hasn't been
+        # validated against Django 5 routing changes (e.g. stricter
+        # router-basename uniqueness). Bump explicitly when ready.
+        'django>=4.2,<5.0',
+        'djangorestframework>=3.14,<4.0',
+        'django-simple-history>=3.0,<4.0',
     ],
+    extras_require={
+        'openapi': ['drf-spectacular>=0.27'],
+    },
     classifiers=[
         'Environment :: Web Environment',
         'Operating System :: OS Independent',

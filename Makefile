@@ -21,6 +21,13 @@ test:
 	@DJANGO_SETTINGS_MODULE=test_settings python -m django test django_i3version
 
 
+.PHONY: schema
+schema:
+	@echo "Generating OpenAPI schema (yaml + json)"
+	@DJANGO_SETTINGS_MODULE=test_settings python -m django spectacular --color --file openapi.yaml
+	@DJANGO_SETTINGS_MODULE=test_settings python -m django spectacular --color --format openapi-json --file openapi.json
+
+
 .PHONY: package_build
 package_build:
 	@echo "Clean old package build"

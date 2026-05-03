@@ -1,8 +1,9 @@
 # django-i3version
 
-Reusable Django app to track **release versions / changelogs** of an application,
-notify users when a new version is published, and (in a future version) accept
-release publications via API key.
+Reusable Django app to track **release versions / changelogs** of an
+application, notify users when a new version is published, and accept
+release publications from external systems (CI, scripts, Claude, …) via a
+hashed API key.
 
 ```
 pip install django-i3version
@@ -17,7 +18,8 @@ pip install django-i3version
 ```python
 INSTALLED_APPS = [
     ...,
-    "simple_history",      # required dependency, used for history tracking
+    "rest_framework",
+    "simple_history",        # required dependency, used for history tracking
     "django_i3version",
 ]
 ```
@@ -28,7 +30,7 @@ INSTALLED_APPS = [
 > replacement for a project that previously had a local `i3version/` Django
 > app — no DB rename, no `--fake-initial`, no FK-string rewrite.
 
-### 2. Include URLs (optional)
+### 2. Include URLs
 
 ```python
 # urls.py
@@ -40,9 +42,10 @@ urlpatterns = [
 ]
 ```
 
-This exposes `UserVersionViewSet` (read-only list / retrieve / mark-as-read)
-filtered to the authenticated user's notifications and the project's `TIER`
-setting (if any).
+This mounts two viewsets under your prefix:
+
+- `api/i3version/`           → `UserVersionViewSet` (per-user notification feed, login-based)
+- `api/i3version/publisher/` → `PublisherVersionViewSet` (machine-to-machine, API-key)
 
 ### 3. Run migrations
 
@@ -55,14 +58,16 @@ python manage.py migrate i3version
 ## Models
 
 - **`Version`** — a release row. Fields: `numeric_version`, `str_version`,
-  `uuid_version`, `name`, `tier` (local/stage/prod), `short_description`,
+  `uuid_version`, `name`, `tier` (`local`/`stage`/`prod`), `short_description`,
   `description`, `markdown`, `microservice_commits` (JSON), and the user-group
-  filters `user_group_filter` / `user_group_exclude` used at creation time
-  to fan out `VersionUserNotified` rows.
+  filters `user_group_filter` / `user_group_exclude` used at creation time to
+  fan out `VersionUserNotified` rows.
 - **`VersionAttachment`** — files attached to a version.
-- **`VersionUserNotified`** — per-user notification record (`is_notified`,
-  `is_read`). Created automatically on `Version.save()` for every user
-  matching the version's filter. Marked read via the API.
+- **`VersionUserNotified`** — per-user notification record
+  (`is_notified`, `is_read`). Created automatically on `Version.save()` for
+  every user matching the version's filter. Marked read via the user API.
+- **`VersionPublisher`** — holds a SHA-256-hashed API key. Authenticates
+  machine-to-machine requests against the publisher endpoint.
 
 ## Settings
 
@@ -70,19 +75,103 @@ python manage.py migrate i3version
 |---------|------|---------|--------|
 | `TIER`  | str  | `None`  | If set, the user-version viewset filters only versions of this tier. |
 
-## Views
+## End-user API
 
-- `GET  /<your-prefix>/`             — paginated list of versions visible to the user
-- `GET  /<your-prefix>/{id}/`        — single version
-- `POST /<your-prefix>/{id}/mark_as_read/`   — mark this version as read
-- `POST /<your-prefix>/mark_all_as_read/`    — mark all versions as read
+Mounted at the prefix you chose in `urls.py`. Authentication uses the host
+project's session/login.
+
+| Method | Path                         | Effect |
+|--------|------------------------------|--------|
+| GET    | `/`                          | List versions visible to the authenticated user |
+| GET    | `/{id}/`                     | Retrieve a single version |
+| POST   | `/{id}/mark_as_read/`        | Mark this version as read for the user |
+| POST   | `/mark_all_as_read/`         | Mark all versions as read for the user |
+
+## Publisher API (API-key)
+
+Mounted at `<prefix>/publisher/`. Auth header:
+
+```
+Authorization: Bearer i3v_pk_<random>
+```
+
+Provision a key via the Django admin: open **Version publishers**, create
+a row, then run the **"(Re)generate API key"** admin action. The raw key
+is shown **once** in the admin success message — the database only stores
+its SHA-256 hash. Set `is_active=False` to revoke without deleting.
+
+| Method | Path                | Effect |
+|--------|---------------------|--------|
+| GET    | `/publisher/`       | List versions |
+| GET    | `/publisher/{id}/`  | Retrieve a version |
+| POST   | `/publisher/`       | **Publish a new version** (creates a `Version` row and fans out `VersionUserNotified`) |
+
+POST body example:
+
+```json
+{
+  "numeric_version": "1.4.0",
+  "str_version": "1.4.0",
+  "name": "Spring rollout",
+  "tier": "prod",
+  "short_description": "...",
+  "markdown": "...",
+  "microservice_commits": {"backend": "abc123", "frontend": "def456"},
+  "user_group_filter": {"is_active": true},
+  "user_group_exclude": {"is_staff": true}
+}
+```
+
+curl:
+
+```bash
+curl -X POST https://yourhost/api/i3version/publisher/ \
+  -H 'Authorization: Bearer i3v_pk_xxx' \
+  -H 'Content-Type: application/json' \
+  -d '{"numeric_version":"1.4.0","str_version":"1.4.0","tier":"prod"}'
+```
+
+> **Security.** `user_group_filter` and `user_group_exclude` are passed
+> verbatim as ORM `**kwargs` to `User.objects.filter()/exclude()` inside
+> `Version.save()`. Treat publisher API keys as **trusted** — never expose
+> the publisher endpoint to end users.
+
+## OpenAPI schema
+
+A pre-generated schema is checked into the repo at the project root for
+client-codegen convenience:
+
+- [`openapi.yaml`](./openapi.yaml)
+- [`openapi.json`](./openapi.json)
+
+The same files are also bundled inside the sdist on PyPI. Consumers can
+feed either directly into `openapi-generator-cli` without booting Django.
+
+If you want the schema rendered live by your host project, install the
+optional extra and mount drf-spectacular's URLs:
+
+```
+pip install "django-i3version[openapi]"
+```
+
+```python
+# settings.py
+INSTALLED_APPS += ["drf_spectacular"]
+REST_FRAMEWORK = {"DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema"}
+```
+
+To regenerate the committed files after a change:
+
+```
+make schema
+```
 
 ## Roadmap
 
-- API-key publish endpoint (issue release rows from CI / external systems)
-  via a `VersionPublisher` model with hashed key.
 - Webhooks on new release.
 - Pluggable notification backends (Slack, email, Pub/Sub).
+- Per-publisher tier scoping.
+- Dedicated `I3VERSION_*` settings (key prefix override, fan-out toggle, …).
 
 ## Development
 
@@ -90,9 +179,10 @@ python manage.py migrate i3version
 make virtualenv_create
 source venv/bin/activate
 make install_dev
-make test           # runs unit tests against in-memory sqlite
-make package_build  # build sdist + wheel
-make package_upload # twine upload
+make test            # runs unit tests against in-memory sqlite
+make schema          # regenerate openapi.yaml + openapi.json
+make package_build   # build sdist + wheel
+make package_upload  # twine upload
 ```
 
 ---

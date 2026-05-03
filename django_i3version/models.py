@@ -177,7 +177,7 @@ class VersionAttachment(CreatedUpdatedModel):
     history = HistoricalRecords()
 
     def __str__(self):
-        return f"<(version attachment ID:{self.id}) {self.file.name} for {self.version.human_name}>"
+        return f"<(version attachment ID:{self.id}) {self.file.name} for {self.version}>"
 
 
 class VersionUserNotified(CreatedUpdatedModel):

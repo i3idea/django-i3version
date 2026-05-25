@@ -10,3 +10,4 @@ dist/
 *.swp
 .DS_Store
 .claude/
+graphify-out
